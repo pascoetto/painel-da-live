@@ -960,7 +960,7 @@ function cameraTeste() {
 
 // ---------------- Pote de avatares (física com Matter.js) ----------------
 // &recipiente=pote|aquario|chao  &gatilhos=seguir,heart,presente,compartilhar  &diamantes=1 (mínimo do presente)
-// &grande=100 (diamantes para a foto ficar grande)  &limite=80  &cheio=sumir|transbordar  &nomes=1
+// &grande=100 (diamantes para a foto ficar grande)  &limite=80  &cheio=sumir|transbordar|cair  &nomes=1
 const PT = {
   recipiente: ["pote", "aquario", "chao", "personalizado"].includes(P.get("recipiente")) ? P.get("recipiente") : "pote",
   personagem: (P.get("personagem") || "urso").toLowerCase(),
@@ -968,7 +968,7 @@ const PT = {
   minDiamantes: Math.max(1, Number(P.get("diamantes")) || 1),
   grande: Math.max(1, Number(P.get("grande")) || 100),
   limite: Math.max(10, Math.min(200, Number(P.get("limite")) || 80)),
-  cheio: P.get("cheio") === "transbordar" ? "transbordar" : "sumir",
+  cheio: ["transbordar", "cair"].includes(P.get("cheio")) ? P.get("cheio") : "sumir",
   nomes: P.get("nomes") !== "0",
   cai: ["presente", "ambos"].includes(P.get("cai")) ? P.get("cai") : "foto",   // nos presentes: foto, presente ou os dois
 };
@@ -1121,6 +1121,14 @@ function soltarNoPote(item, instantaneo) {
 }
 function limitarPote() {
   const g = pote, vivos = [...g.corpos.values()].filter(c => !c.saindo);
+  if (PT.cheio === "cair") {   // transborda e continua caindo na tela: nunca reinicia nem some; só um teto de segurança p/ não pesar
+    const MAX = Math.max(PT.limite * 2, 160);
+    if (g.corpos.size > MAX)
+      [...g.corpos.entries()].sort((a, b) => b[1].body.position.y - a[1].body.position.y)   // tira primeiro as que já caíram mais embaixo
+        .slice(0, g.corpos.size - MAX)
+        .forEach(([k, c]) => { Matter.Composite.remove(g.engine.world, c.body); g.corpos.delete(k); });
+    return;
+  }
   if (vivos.length <= PT.limite) return;
   if (PT.cheio === "transbordar") return esvaziarPote();
   vivos.sort((a, b) => a.item.t - b.item.t).slice(0, vivos.length - PT.limite).forEach(c => c.saindo = true);   // as mais antigas somem devagar
