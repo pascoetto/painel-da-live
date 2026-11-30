@@ -991,13 +991,15 @@ function cameraEl() {
 }
 async function desenharCamera(d) {
   const c = d.camera || {};
-  if (document.querySelector(".camera-teste")) raiz.innerHTML = "";   // saiu do teste
   const el = cameraEl();
   if (!c.ligado || !c.url) {   // desligado ou sem vídeo escolhido
     el.style.display = "none";
     if (camChave) { el.pause(); el.removeAttribute("src"); try { el.load(); } catch (e) {} camChave = ""; }
+    if (P.get("previa") === "1") cameraTeste();                          // na prévia, mostra o aviso enquanto não há vídeo
+    else if (document.querySelector(".camera-teste")) raiz.innerHTML = "";
     return;
   }
+  if (document.querySelector(".camera-teste")) raiz.innerHTML = "";      // tem vídeo: tira o aviso
   el.style.display = "block";
   el.style.objectFit = c.ajuste === "ajustar" ? "contain" : "cover";
   el.classList.toggle("quadro", c.tamanho === "quadrado");
