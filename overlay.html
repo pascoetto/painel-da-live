@@ -1595,10 +1595,26 @@ async function iniciarAudioViz() {
   const aviso = document.createElement("div"); aviso.className = "viz-aviso";
   aviso.innerHTML = "🎤 Aguardando o som…<small>Permita o microfone (ou escolha o cabo de áudio virtual com o som do PC).</small>";
   document.body.appendChild(aviso);
-  let analyser = null, dataF = null, dataT = null;
+  let analyser = null, dataF = null, dataT = null, dispNome = "";
+  const PREVIA = P.get("previa") === "1";
   async function pedirSom() {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+      const base = {echoCancellation: false, noiseSuppression: false, autoGainControl: false};
+      let stream = await navigator.mediaDevices.getUserMedia({audio: base});
+      // procura um dispositivo que capture o SOM DO PC (Mixagem estéreo / cabo virtual) e usa ele,
+      // mesmo que não seja o microfone padrão do Windows. Use &mic=1 para forçar o microfone normal (voz).
+      if (P.get("mic") !== "1") {
+        try {
+          const devs = await navigator.mediaDevices.enumerateDevices();
+          const atual = (stream.getAudioTracks()[0] || {}).getSettings ? stream.getAudioTracks()[0].getSettings().deviceId : "";
+          const pref = devs.find(d => d.kind === "audioinput" && /mix|mixagem|stereo|cable|cabo|vb-?audio|voicemeeter|what.?u.?hear|que voc[eê] ouve/i.test(d.label));
+          if (pref && pref.deviceId && pref.deviceId !== atual) {
+            stream.getTracks().forEach(t => t.stop());
+            stream = await navigator.mediaDevices.getUserMedia({audio: {...base, deviceId: {exact: pref.deviceId}}});
+          }
+        } catch (e) {}
+      }
+      dispNome = (stream.getAudioTracks()[0] || {}).label || "microfone";
       const ac = new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === "suspended") { try { await ac.resume(); } catch (e) {} }
       const src = ac.createMediaStreamSource(stream);
@@ -1654,6 +1670,18 @@ async function iniciarAudioViz() {
         ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R);
         ctx.lineTo(cx + Math.cos(ang) * (R + len), cy + Math.sin(ang) * (R + len)); ctx.stroke();
       }
+    }
+    if (PREVIA) {   // só na prévia: mostra qual microfone está pegando e se o som está chegando
+      if (VIZ === "onda") analyser.getByteFrequencyData(dataF);
+      let lv = 0; for (let i = 2; i < dataF.length * .5; i++) lv = Math.max(lv, dataF[i]); lv /= 255;
+      ctx.shadowBlur = 0; ctx.textBaseline = "top";
+      ctx.fillStyle = "rgba(0,0,0,.6)"; rrect(10, 10, Math.min(W - 20, 340), 58, 10);
+      ctx.fillStyle = "#fff"; ctx.font = "600 13px sans-serif";
+      ctx.fillText("🎤 " + dispNome.slice(0, 40), 20, 18);
+      ctx.fillStyle = "rgba(255,255,255,.22)"; rrect(20, 40, 220, 12, 6);
+      ctx.fillStyle = lv > .03 ? cor1 : "#ff7a7a"; rrect(20, 40, 220 * Math.min(1, lv * 1.2), 12, 6);
+      ctx.fillStyle = lv > .03 ? "#9ff" : "#ff9a9a"; ctx.font = "12px sans-serif";
+      ctx.fillText(lv > .03 ? "som chegando ✓" : "sem som — veja o microfone", 250, 41);
     }
   }
   desenhar();
