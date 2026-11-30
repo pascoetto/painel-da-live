@@ -1612,7 +1612,12 @@ async function iniciarAudioViz() {
     }
   }
   pedirSom();
-  const bin = i => Math.floor(i / N * (analyser.frequencyBinCount * .72));   // usa a parte mais útil do espectro
+  // valor 0..1 de uma fração (0..1) da faixa do espectro que tem energia, realçando os agudos
+  // (que têm menos energia) para a visual reagir por inteiro, e não só no começo (graves).
+  const nivel = frac => {
+    const nb = analyser.frequencyBinCount, idx = Math.min(nb - 1, Math.floor(frac * nb * .5));
+    return Math.min(1, (dataF[idx] / 255) * (1 + frac * 1.7));
+  };
   function rrect(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill(); }
   function desenhar() {
     requestAnimationFrame(desenhar);
@@ -1624,7 +1629,7 @@ async function iniciarAudioViz() {
       const passo = W / N, bw = passo * .62, g = ctx.createLinearGradient(0, H, 0, H * .15);
       g.addColorStop(0, cor1); g.addColorStop(1, cor2); ctx.fillStyle = g; ctx.shadowColor = cor1; ctx.shadowBlur = 14;
       for (let i = 0; i < N; i++) {
-        const v = dataF[bin(i)] / 255, h = Math.max(bw * .5, v * SENS * H * .78);
+        const v = nivel(i / (N - 1)), h = Math.max(bw * .5, v * SENS * H * .78);
         rrect(i * passo + (passo - bw) / 2, H - h, bw, h, bw / 2);
       }
     } else if (VIZ === "onda") {
@@ -1637,13 +1642,15 @@ async function iniciarAudioViz() {
       ctx.stroke();
     } else {   // círculo pulsante com raios
       const cx = W / 2, cy = H / 2, base = Math.min(W, H) * .13;
-      let vol = 0; for (let i = 0; i < N; i++) vol += dataF[bin(i)]; vol = vol / (N * 255);
+      let vol = 0; for (let i = 0; i < N; i++) vol += nivel(i / (N - 1)); vol /= N;
       const R = base * (1 + vol * SENS * .5);
       ctx.strokeStyle = cor1; ctx.lineWidth = 6; ctx.shadowColor = cor1; ctx.shadowBlur = 22;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.stroke();
       ctx.strokeStyle = cor2; ctx.lineWidth = Math.max(3, base * .05); ctx.shadowColor = cor2; ctx.shadowBlur = 12;
       for (let i = 0; i < N; i++) {
-        const ang = i / N * 6.2832 - 1.5708, v = dataF[bin(i)] / 255, len = v * SENS * base * 1.4;
+        const ang = i / N * 6.2832 - 1.5708;
+        const v = nivel(Math.min(i, N - i) / (N / 2));   // espelhado: o círculo todo reage, simétrico nos dois lados
+        const len = v * SENS * base * 1.4;
         ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R);
         ctx.lineTo(cx + Math.cos(ang) * (R + len), cy + Math.sin(ang) * (R + len)); ctx.stroke();
       }
