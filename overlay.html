@@ -1152,6 +1152,11 @@ function iniciarPote() {
     }
     g.boca = [cx - R * .55, cx + R * .55];
   }
+  if (PT.cheio === "cair" && PT.recipiente !== "chao") {
+    // transborda e cai na tela: chão + laterais pros presentes que caem fora do pote ficarem acumulados (não somem embaixo)
+    lados.push(Bodies.rectangle(W / 2, H + 25, W * 2, 50, est),
+               Bodies.rectangle(-25, H / 2, 50, H * 4, est), Bodies.rectangle(W + 25, H / 2, 50, H * 4, est));
+  }
   Composite.add(engine.world, [...fundo, ...lados]);
   g.fundo = fundo;
   pote = g;
@@ -1179,12 +1184,10 @@ function soltarNoPote(item, instantaneo) {
 }
 function limitarPote() {
   const g = pote, vivos = [...g.corpos.values()].filter(c => !c.saindo);
-  if (PT.cheio === "cair") {   // transborda e continua caindo na tela: nunca reinicia nem some; só um teto de segurança p/ não pesar
-    const MAX = Math.max(PT.limite * 2, 160);
-    if (g.corpos.size > MAX)
-      [...g.corpos.entries()].sort((a, b) => b[1].body.position.y - a[1].body.position.y)   // tira primeiro as que já caíram mais embaixo
-        .slice(0, g.corpos.size - MAX)
-        .forEach(([k, c]) => { Matter.Composite.remove(g.engine.world, c.body); g.corpos.delete(k); });
+  if (PT.cheio === "cair") {   // transborda e cai na tela: nunca reinicia; os que caem fora do pote ficam acumulados no chão
+    const MAX = Math.max(PT.limite * 3, 220);                          // teto de segurança bem alto, só pra não pesar
+    const vivas = [...g.corpos.entries()].filter(([, c]) => !c.saindo);
+    if (vivas.length > MAX) vivas.slice(0, vivas.length - MAX).forEach(([, c]) => c.saindo = true);   // sai devagar o mais antigo (ordem de entrada)
     return;
   }
   if (vivos.length <= PT.limite) return;
