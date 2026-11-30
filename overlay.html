@@ -17,7 +17,8 @@
   Pote:      &cai=foto|presente|ambos (nos presentes: foto da pessoa, imagem do presente ou foto com o presente no cantinho)
   Vídeos:    /overlay/videos  (toca o vídeo escolhido para cada momento; &mudo=1 tira o som)
   Câmera:    /overlay/camera  (um vídeo que fica rodando na tela; escolhe arquivo ou link no painel, pode trocar durante a live)
-  Tipos:     curtidas · presentes · compartilhamentos · metas · batalha · alertas · pote · videos · galeria · camera
+  Áudio:     /overlay/audio   (barras/onda/círculo que reagem ao som; &viz=barras|onda|circulo &barras=56 &sens=1.3 &acor=25f4ee &acor2=fe2c55)
+  Tipos:     curtidas · presentes · compartilhamentos · metas · batalha · alertas · pote · videos · galeria · camera · audio
   metas:     &quais=todas|curtidas|seguidores|diamantes|tiktok  &formato=circulo  &direcao=coluna (círculos) | lado (barras)
   galeria:   &direcao=horizontal|vertical  &visiveis=4  &tempo=3  &so_apagados=1
   alertas:   &tipos=seguir,compartilhar,heart,presente,metas,batalha&duracao=5
@@ -201,6 +202,13 @@
   .camera-teste{position:fixed;inset:10%;border:.25rem dashed var(--ciano);border-radius:1.5rem;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:.6rem;color:#fff;font-weight:800;font-size:1.4rem;text-align:center;background:rgba(0,0,0,.35)}
   .camera-teste small{font-weight:600;font-size:.85rem;opacity:.85}
+  /* ---------- visualizador de áudio (barras/onda/círculo que se mexem com o som) ---------- */
+  body.audioviz{padding:0;margin:0;overflow:hidden;background:transparent}
+  #viz{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  .viz-aviso{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;
+    color:#fff;font-weight:800;font-size:1.5rem;text-align:center;text-shadow:0 .1rem .5rem rgba(0,0,0,.8);background:rgba(0,0,0,.35);
+    padding:1.2rem 1.6rem;border-radius:1rem}
+  .viz-aviso small{font-weight:600;font-size:.9rem;opacity:.9;max-width:28rem}
   .video-teste{position:fixed;inset:8%;border:.25rem dashed var(--ciano);border-radius:1.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:.4rem;font-weight:900;font-size:1.5rem;text-align:center;background:rgba(0,0,0,.35);animation:entra .5s both}
   .video-teste small{font-size:1rem;opacity:.85;font-weight:700}
@@ -1568,7 +1576,81 @@ if (P.get("palco") === "1" && TIPO !== "palco") {
   try { new ResizeObserver(relatar).observe(raiz); } catch (e) {}
   setInterval(relatar, 800);
 }
-if (TIPO === "palco") {
+// ---------------- Visualizador de áudio (barras / onda / círculo que reagem ao som) ----------------
+// Pega o som pelo microfone (no OBS escolha o microfone; para reagir ao som do PC, use um cabo de áudio virtual
+// tipo VB-Cable e selecione-o). Tudo roda no navegador, não precisa do programa.
+function corHexViz(v) { return /^[0-9a-f]{6}$/i.test(v || "") ? "#" + v : ""; }
+async function iniciarAudioViz() {
+  document.body.className = "audioviz";
+  const VIZ = ["barras", "onda", "circulo"].includes(P.get("viz")) ? P.get("viz") : "barras";
+  const N = Math.max(8, Math.min(128, Number(P.get("barras")) || 56));
+  const SENS = Math.max(.3, Math.min(3, Number(P.get("sens")) || 1.3));
+  const cor1 = corHexViz(P.get("acor")) || "#25f4ee", cor2 = corHexViz(P.get("acor2")) || "#fe2c55";
+  const cv = document.createElement("canvas"); cv.id = "viz"; document.body.appendChild(cv);
+  const ctx = cv.getContext("2d"), dpr = () => devicePixelRatio || 1;
+  function resize() { cv.width = innerWidth * dpr(); cv.height = innerHeight * dpr(); ctx.setTransform(dpr(), 0, 0, dpr(), 0, 0); }
+  resize(); addEventListener("resize", resize);
+  const aviso = document.createElement("div"); aviso.className = "viz-aviso";
+  aviso.innerHTML = "🎤 Aguardando o som…<small>Permita o microfone (ou escolha o cabo de áudio virtual com o som do PC).</small>";
+  document.body.appendChild(aviso);
+  let analyser = null, dataF = null, dataT = null;
+  async function pedirSom() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") { try { await ac.resume(); } catch (e) {} }
+      const src = ac.createMediaStreamSource(stream);
+      analyser = ac.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = .82;
+      src.connect(analyser);
+      dataF = new Uint8Array(analyser.frequencyBinCount); dataT = new Uint8Array(analyser.fftSize);
+      aviso.remove();
+    } catch (e) {
+      aviso.innerHTML = "🎤 Não consegui pegar o som.<small>No OBS: propriedades da fonte do navegador → ative o controle de áudio e permita o microfone. No navegador: clique aqui e permita o microfone.</small>";
+      aviso.onclick = pedirSom;
+    }
+  }
+  pedirSom();
+  const bin = i => Math.floor(i / N * (analyser.frequencyBinCount * .72));   // usa a parte mais útil do espectro
+  function rrect(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill(); }
+  function desenhar() {
+    requestAnimationFrame(desenhar);
+    const W = innerWidth, H = innerHeight; ctx.clearRect(0, 0, W, H);
+    if (!analyser) return;
+    if (VIZ === "onda") analyser.getByteTimeDomainData(dataT); else analyser.getByteFrequencyData(dataF);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (VIZ === "barras") {
+      const passo = W / N, bw = passo * .62, g = ctx.createLinearGradient(0, H, 0, H * .15);
+      g.addColorStop(0, cor1); g.addColorStop(1, cor2); ctx.fillStyle = g; ctx.shadowColor = cor1; ctx.shadowBlur = 14;
+      for (let i = 0; i < N; i++) {
+        const v = dataF[bin(i)] / 255, h = Math.max(bw * .5, v * SENS * H * .78);
+        rrect(i * passo + (passo - bw) / 2, H - h, bw, h, bw / 2);
+      }
+    } else if (VIZ === "onda") {
+      const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, cor1); g.addColorStop(1, cor2);
+      ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.shadowColor = cor1; ctx.shadowBlur = 16; ctx.beginPath();
+      for (let i = 0; i < dataT.length; i++) {
+        const x = i / (dataT.length - 1) * W, y = H / 2 + (dataT[i] - 128) / 128 * SENS * H * .34;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    } else {   // círculo pulsante com raios
+      const cx = W / 2, cy = H / 2, base = Math.min(W, H) * .13;
+      let vol = 0; for (let i = 0; i < N; i++) vol += dataF[bin(i)]; vol = vol / (N * 255);
+      const R = base * (1 + vol * SENS * .5);
+      ctx.strokeStyle = cor1; ctx.lineWidth = 6; ctx.shadowColor = cor1; ctx.shadowBlur = 22;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = cor2; ctx.lineWidth = Math.max(3, base * .05); ctx.shadowColor = cor2; ctx.shadowBlur = 12;
+      for (let i = 0; i < N; i++) {
+        const ang = i / N * 6.2832 - 1.5708, v = dataF[bin(i)] / 255, len = v * SENS * base * 1.4;
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R);
+        ctx.lineTo(cx + Math.cos(ang) * (R + len), cy + Math.sin(ang) * (R + len)); ctx.stroke();
+      }
+    }
+  }
+  desenhar();
+}
+if (TIPO === "audio") iniciarAudioViz();
+else if (TIPO === "palco") {
   document.body.classList.add("palco");
   window.addEventListener("resize", ajustarPalco);
   montarPalco();
