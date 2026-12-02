@@ -1049,6 +1049,12 @@ const PERSONAGENS = {
     cav: [[.40, .282], [.45, .276], [.50, .285], [.55, .306], [.60, .316], [.65, .320], [.70, .319],
           [.75, .309], [.80, .287], [.85, .247], [.90, .212], [.925, .14], [.945, 0]]},
 };
+// Personagens cadastrados pelo vendedor ficam na nuvem (xliv.com.br); o "urso" acima é o padrão embutido.
+// O pote de personagem só é montado quando cai o 1º presente, então dá tempo deste fetch terminar.
+fetch("https://xliv.com.br/potes/personagens.json", {cache: "no-store"})
+  .then(r => r.ok ? r.json() : {})
+  .then(j => { const d = (j && typeof j === "object") ? (j.itens || j) : {}; Object.assign(PERSONAGENS, d); })
+  .catch(() => {});
 function carregarIcone(dado) {
   const u = dado.item.tipo === "presente" && PT.cai !== "foto" ? dado.item.icone : "";
   if (!u || dado.icUrl === u) return;
@@ -1131,8 +1137,9 @@ function iniciarPote() {
       const pers = PERSONAGENS[PT.personagem] || PERSONAGENS.urso;
       const ih = Math.min(H * .97, (W * .97) / pers.prop), iw = ih * pers.prop, cx = W / 2, topo = H - ih - 6;
       g.jar = perfilPersonagem(cx, iw, ih, topo, pers);
-      g.imgV = new Image(); g.imgV.referrerPolicy = "no-referrer"; g.imgV.onload = () => g.imgVok = true; g.imgV.src = POTE_BASE + pers.verso;
-      g.imgF = new Image(); g.imgF.referrerPolicy = "no-referrer"; g.imgF.onload = () => g.imgFok = true; g.imgF.src = POTE_BASE + pers.frente;
+      const urlArte = a => /^https?:/.test(a) ? a : POTE_BASE + a;   // custom: URL absoluta (nuvem); urso: ao lado da página
+      g.imgV = new Image(); g.imgV.referrerPolicy = "no-referrer"; if (/^https?:/.test(pers.verso)) g.imgV.crossOrigin = "anonymous"; g.imgV.onload = () => g.imgVok = true; g.imgV.src = urlArte(pers.verso);
+      g.imgF = new Image(); g.imgF.referrerPolicy = "no-referrer"; if (/^https?:/.test(pers.frente)) g.imgF.crossOrigin = "anonymous"; g.imgF.onload = () => g.imgFok = true; g.imgF.src = urlArte(pers.frente);
     } else {
       // pote de vidro sem tampa: gargalo com rosca, ombros arredondados, corpo largo, fundo arredondado
       const jw = Math.min(W * .9, H * .82), jh = Math.min(H * .9, jw * 1.05), cx = W / 2, base = H - 14;
