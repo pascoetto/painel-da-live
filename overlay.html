@@ -1155,7 +1155,9 @@ function iniciarPote() {
       const jw = Math.min(W * .9, H * .82), jh = Math.min(H * .9, jw * 1.05), cx = W / 2, base = H - 14;
       g.jar = perfilPote(cx, jw, jh, base);
     }
-    const cx = g.jar.cx, meio = g.jar.meio, fundoY = g.jar.base - 2, e = 26;
+    const offx = g.jar.pers ? (Number(g.jar.pers.offx) || 0) * g.jar.iw : 0;   // ajuste fino da cavidade (cadastro)
+    const offy = g.jar.pers ? (Number(g.jar.pers.offy) || 0) * g.jar.ih : 0;
+    const cx = g.jar.cx + offx, meio = g.jar.meio.map(([x, y]) => [x, y + offy]), fundoY = g.jar.base - 2 + offy, e = 26;
     const pecas = (pts, sinal) => {
       for (let i = 0; i < pts.length - 1; i++) {
         const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
