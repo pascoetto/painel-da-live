@@ -1050,11 +1050,14 @@ const PERSONAGENS = {
           [.75, .309], [.80, .287], [.85, .247], [.90, .212], [.925, .14], [.945, 0]]},
 };
 // Personagens cadastrados pelo vendedor ficam na nuvem (xliv.com.br); o "urso" acima é o padrão embutido.
-// O pote de personagem só é montado quando cai o 1º presente, então dá tempo deste fetch terminar.
-fetch("https://xliv.com.br/potes/personagens.json", {cache: "no-store"})
-  .then(r => r.ok ? r.json() : {})
-  .then(j => { const d = (j && typeof j === "object") ? (j.itens || j) : {}; Object.assign(PERSONAGENS, d); })
-  .catch(() => {});
+// Espera esta lista carregar ANTES de montar o pote (senão a prévia, que cai presentes na hora, pegaria o urso).
+const personagensProntos = Promise.race([
+  fetch("https://xliv.com.br/potes/personagens.json", {cache: "no-store"})
+    .then(r => r.ok ? r.json() : {})
+    .then(j => { const d = (j && typeof j === "object") ? (j.itens || j) : {}; Object.assign(PERSONAGENS, d); })
+    .catch(() => {}),
+  new Promise(res => setTimeout(res, 3000)),   // não trava o overlay se a nuvem demorar
+]);
 function carregarIcone(dado) {
   const u = dado.item.tipo === "presente" && PT.cai !== "foto" ? dado.item.icone : "";
   if (!u || dado.icUrl === u) return;
@@ -1701,6 +1704,8 @@ else if (TIPO === "palco") {
   window.addEventListener("resize", ajustarPalco);
   montarPalco();
   setInterval(montarPalco, 3000);
+} else if (TIPO === "pote") {
+  personagensProntos.then(() => { atualizar(); setInterval(atualizar, 1500); });   // só começa depois de ter os personagens da nuvem
 } else {
   atualizar();
   setInterval(atualizar, TIPO === "alertas" || TIPO === "videos" ? 700 : 1500);
