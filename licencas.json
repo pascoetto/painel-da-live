@@ -1,7 +1,7 @@
 {
  "versao": 1,
- "emitida": "2026-11-19T00:18:24Z",
- "contato": "WhatsApp (19) 99630-7447",
+ "emitida": "2026-12-02T23:05:59Z",
+ "contato": "(19) 99630-7447",
  "licencas": {
   "b1f4978440f42395856c92c3ed5492e9": {
    "u": "d44cbf45d85a7c567a8bf55acf5e935e",
@@ -17,7 +17,12 @@
    "u": "2142a3961fd1851fa5f2a0995a5601c8",
    "vence": "2026-12-14",
    "tipo": "pago"
+  },
+  "6b45ece9dab05b3e7ba99b25e2b8f39b": {
+   "u": "2174b9a626dd51a35e5d860db2b73ab2",
+   "vence": "2027-01-01",
+   "tipo": "pago"
   }
  },
- "assinatura": "e10c58bc381537a335e397f9a4d217b2aa4211742e13b2e1e7962a28880ba9da67d3ec988567ecc3b802dc9eb6edb445952255d1e082c671a1b2b80cdb59fe0d"
+ "assinatura": "cdc91169f7c422f16b9f56e7a9d47b3840efc33ed4e080946d1818e472e91b4de38853f205bf413dc892c53cce9d007eaf9627a8db3e617b360504d51eb78c0d"
 }
