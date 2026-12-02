@@ -1054,9 +1054,15 @@ const PERSONAGENS = {
 const personagensProntos = Promise.race([
   fetch("https://xliv.com.br/potes/personagens.json", {cache: "no-store"})
     .then(r => r.ok ? r.json() : {})
-    .then(j => { const d = (j && typeof j === "object") ? (j.itens || j) : {}; Object.assign(PERSONAGENS, d); })
+    .then(j => {
+      const d = (j && typeof j === "object") ? (j.itens || j) : {};
+      Object.assign(PERSONAGENS, d);
+      // Se a nuvem demorou e o pote já tinha montado com o personagem errado (urso), remonta com o certo.
+      if (pote && PT.recipiente === "personalizado" && PERSONAGENS[PT.personagem] &&
+          pote.jar && pote.jar.pers && pote.jar.pers !== PERSONAGENS[PT.personagem]) pote = null;
+    })
     .catch(() => {}),
-  new Promise(res => setTimeout(res, 3000)),   // não trava o overlay se a nuvem demorar
+  new Promise(res => setTimeout(res, 8000)),   // não trava o overlay se a nuvem demorar
 ]);
 function carregarIcone(dado) {
   const u = dado.item.tipo === "presente" && PT.cai !== "foto" ? dado.item.icone : "";
