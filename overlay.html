@@ -436,6 +436,18 @@
     font-size:4.4rem;line-height:1;color:#fff;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;opacity:0;
     text-shadow:0 0 .5rem #fff,0 0 1.3rem var(--glow),0 0 2.6rem var(--glow);animation:ffNome .55s ease-out 1.02s both}
   @keyframes ffNome{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+  /* ---------- Letreiro (faixa de texto livre sobre a live) ---------- */
+  #letreiro{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:2vmin}
+  #letreiro.rolar{justify-content:flex-start;overflow:hidden}
+  #lettxt{display:inline-block;font-weight:800;line-height:1.15;max-width:96%;text-align:center;word-break:break-word}
+  #letreiro.rolar #lettxt{position:absolute;white-space:nowrap;max-width:none;left:0}
+  #lettxt.let-barra{padding:.18em .55em;border-radius:.12em}
+  #lettxt.let-cursor{border-right:.08em solid currentColor;animation:letPisca 1s steps(1) infinite}
+  @keyframes letPisca{50%{border-color:transparent}}
+  @keyframes letBrilho{to{background-position:200% center}}
+  @keyframes letPulsa{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.85}}
+  @keyframes letRolaEsq{from{left:100%;transform:translateX(0)}to{left:0;transform:translateX(-100%)}}
+  @keyframes letRolaDir{from{left:0;transform:translateX(-100%)}to{left:100%;transform:translateX(0)}}
 </style>
 </head>
 <body>
@@ -1471,6 +1483,67 @@ function seloTeste(ligar) {
   if (!ligar && el) el.remove();
 }
 
+// ---------------- Letreiro (faixa de texto livre) ----------------
+let letDig = null;
+function desenharLetreiro() {
+  const hx = v => /^[0-9a-f]{6}$/i.test(v || "") ? "#" + v : "";
+  const texto = P.get("texto") || "AO VIVO AGORA 🔴  •  Deixa o seu 🌹  •  Bem-vindos!";
+  const estilo = (P.get("lestilo") || "simples").toLowerCase();
+  const rolar = (P.get("lmov") || "parado") === "rolar";
+  const dir = (P.get("ldir") || "esq") === "dir" ? "dir" : "esq";
+  const cor1 = hx(P.get("lcor")) || "#2cf0e8", cor2 = hx(P.get("lcor2")) || "#ff3b5c";
+  const tam = Math.max(10, Math.min(300, Number(P.get("ltam")) || 64));
+  const vel = Math.max(1, Math.min(10, Number(P.get("lvel")) || 5));
+
+  raiz.innerHTML = '<div id="letreiro"><span id="lettxt"></span></div>';
+  const el = document.getElementById("letreiro"), txt = document.getElementById("lettxt");
+  el.className = rolar ? "rolar" : "";
+  txt.style.fontFamily = FONTE_CANVAS;
+  txt.style.fontSize = (tam / 16) + "rem";   // rem acompanha a escala (--escala)
+
+  if (estilo === "neon") {
+    txt.style.color = cor1;
+    txt.style.textShadow = "0 0 .12em " + cor1 + ",0 0 .35em " + cor1 + ",0 0 .7em " + cor1;
+  } else if (estilo === "contorno") {
+    txt.style.color = "transparent";
+    txt.style.webkitTextStroke = Math.max(1, tam * 0.025) + "px " + cor1;
+    txt.style.textShadow = "0 .06em .18em rgba(0,0,0,.45)";
+  } else if (estilo === "barra") {
+    txt.style.color = cor1; txt.style.background = cor2; txt.classList.add("let-barra");
+  } else if (estilo === "gradiente") {
+    txt.style.background = "linear-gradient(90deg," + cor1 + "," + cor2 + ")";
+    txt.style.webkitBackgroundClip = "text"; txt.style.backgroundClip = "text"; txt.style.color = "transparent";
+    txt.style.filter = "drop-shadow(0 .05em .14em rgba(0,0,0,.4))";
+  } else if (estilo === "brilhante") {
+    txt.style.background = "linear-gradient(90deg," + cor1 + "," + cor2 + ",#ffffff," + cor1 + ")";
+    txt.style.backgroundSize = "200% auto";
+    txt.style.webkitBackgroundClip = "text"; txt.style.backgroundClip = "text"; txt.style.color = "transparent";
+    txt.style.filter = "drop-shadow(0 .05em .14em rgba(0,0,0,.4))";
+  } else {
+    txt.style.color = cor1;
+    txt.style.textShadow = "0 .06em .2em rgba(0,0,0,.55)";
+  }
+
+  const anims = [];
+  if (estilo === "brilhante") anims.push("letBrilho " + (7 - Math.min(vel, 6) * 0.6).toFixed(1) + "s linear infinite");
+  if (estilo === "pulsa" && !rolar) anims.push("letPulsa 1.1s ease-in-out infinite");
+  if (rolar) anims.push((dir === "dir" ? "letRolaDir" : "letRolaEsq") + " " + (22 - vel * 1.9).toFixed(1) + "s linear infinite");
+  if (anims.length) txt.style.animation = anims.join(",");
+
+  if (letDig) { clearInterval(letDig); letDig = null; }
+  if (estilo === "digitando" && !rolar) {
+    txt.classList.add("let-cursor");
+    let i = 0, apagando = false;
+    letDig = setInterval(() => {
+      txt.textContent = texto.slice(0, i);
+      if (!apagando) { i++; if (i > texto.length) apagando = true; }
+      else { i--; if (i <= 0) apagando = false; }
+    }, Math.max(40, 220 - vel * 18));
+  } else {
+    txt.textContent = texto;
+  }
+}
+
 // ---------------- visual vindo do programa ----------------
 // O que a cliente escolhe na janela 📺 Overlays fica guardado no programa. Se for diferente do endereço,
 // a página se recarrega com o visual novo (assim não precisa trocar o link no OBS / LIVE Studio).
@@ -1713,6 +1786,16 @@ else if (TIPO === "palco") {
   window.addEventListener("resize", ajustarPalco);
   montarPalco();
   setInterval(montarPalco, 3000);
+} else if (TIPO === "letreiro") {
+  // o letreiro é desenhado uma vez (não redesenha a cada ciclo, para a animação não "pular");
+  // só verifica se a config mudou no painel e, se mudou, recarrega com o visual novo.
+  desenharLetreiro();
+  setInterval(async () => {
+    try {
+      const d = await (await fetch(API + "/api/overlay?tipo=letreiro", {cache: "no-store"})).json();
+      aplicarVisualDoPainel(d.visual);
+    } catch (e) {}
+  }, 1500);
 } else if (TIPO === "pote") {
   personagensProntos.then(() => { atualizar(); setInterval(atualizar, 1500); });   // só começa depois de ter os personagens da nuvem
 } else {
