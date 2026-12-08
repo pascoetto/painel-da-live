@@ -774,6 +774,24 @@ function animDe(grupo) {
   return ["foguete", "coracoes", "portal", "ondas", "fogos", "caixa", "impacto", "estrela", "confete", "chamas", "trofeu", "fotofogos", "cartao"].includes(a) ? a : "cartao";
 }
 let ultimoAlerta = null, filaAlertas = [], mostrando = false;
+// Som que toca NO OVERLAY junto com a animação (a voz do painel vem logo depois). Config em "Sons e voz".
+let SONS_ALERTA = {}, ALERTA_VOL = .8;
+function somAlertaKey(tipo) {
+  if (tipo === "presente" || tipo === "galeria") return "presente";
+  if (tipo === "seguir") return "seguir";
+  if (tipo === "compartilhar") return "compartilhar";
+  if (tipo === "meta" || tipo === "meta_tiktok") return "meta";
+  return null;
+}
+function tocarSomAlerta(tipo) {
+  const k = somAlertaKey(tipo), v = k && SONS_ALERTA[k];
+  if (!v) return;   // sem som configurado para esse tipo
+  try {
+    const au = new Audio(API + "/api/som/al_" + k + "?v=" + v);
+    au.volume = Math.max(0, Math.min(1, ALERTA_VOL));
+    au.play().catch(() => {});   // navegador bloqueou o som: ignora (no OBS o som toca)
+  } catch (e) {}
+}
 function textoAlerta(a) {
   const M = {seguir: ["💖", "começou a seguir!"], compartilhar: ["🔁", "compartilhou a live!"], heart: ["💗", "enviou Heart Me!"]};
   if (M[a.tipo]) return {grupo: a.tipo, emo: M[a.tipo][0], quem: a.nome, oque: M[a.tipo][1]};
@@ -801,6 +819,7 @@ function proximoAlerta() {
   const a = filaAlertas.shift();
   if (!a) { mostrando = false; raiz.innerHTML = ""; return; }
   mostrando = true;
+  tocarSomAlerta(a.tipo);   // som junto com o início da animação (sincronizado)
   const grupo = a.tipo.startsWith("batalha") ? "batalha" : a.tipo.startsWith("meta") ? "meta" : a.tipo;
   if (grupo === "meta") soltarConfete();
   const dur = filaAlertas.length > 3 ? DURACAO * .6 : DURACAO;   // fila grande: passa mais rápido
@@ -1438,7 +1457,7 @@ if (TIPO === "pote") {
 
 // ---------------- Teste: dados de exemplo para ver o visual antes da live ----------------
 const TESTE_FIXO = P.get("teste") === "1";
-let emTeste = false, inicioTeste = Date.now();
+let emTeste = false, inicioTeste = Date.now(), _cfgAlertaFixo = false;
 const NOMES_TESTE = ["Maria Clara", "João Pedro", "Ana Paula", "Pastor Marcos", "Lúcia Helena", "Carlos Eduardo", "Fernanda", "Rafael", "Juliana", "Tia Rose"];
 function dadosTeste() {
   const t = (Date.now() - inicioTeste) / 1000, agora = Date.now() / 1000;
@@ -1714,9 +1733,17 @@ let sessaoAtual = null;
 async function atualizar() {
   try {
     let d;
-    if (TESTE_FIXO) d = dadosTeste();
+    if (TESTE_FIXO) {
+      d = dadosTeste();
+      if (TIPO === "alertas" && !_cfgAlertaFixo) {   // página de teste fixa: busca o som dos alertas uma vez (API "" = mesmo site)
+        _cfgAlertaFixo = true;
+        fetch(API + "/api/overlay?tipo=alertas", {cache: "no-store"}).then(r => r.json())
+          .then(x => { if (x.sons_alerta) { SONS_ALERTA = x.sons_alerta; ALERTA_VOL = (x.alerta_volume ?? 80) / 100; } }).catch(() => {});
+      }
+    }
     else {
       d = await (await fetch(API + "/api/overlay?tipo=" + encodeURIComponent(TIPO), {cache: "no-store"})).json();
+      if (TIPO === "alertas" && d.sons_alerta) { SONS_ALERTA = d.sons_alerta; ALERTA_VOL = (d.alerta_volume ?? 80) / 100; }   // guarda antes de o modo teste trocar os dados
       if (P.get("palco") !== "1" && aplicarVisualDoPainel(d.visual)) return;   // na tela única a peça não recarrega (fica estável)
       if (d.sessao && sessaoAtual !== null && d.sessao !== sessaoAtual) return location.reload();   // começou do zero
       if (d.sessao) sessaoAtual = d.sessao;
@@ -1738,7 +1765,7 @@ async function atualizar() {
     else if (TIPO === "metas") desenharMetas(d);
     else if (TIPO === "batalha") desenharBatalha(d);
     else if (TIPO === "galeria") desenharGaleria(d);
-    else if (TIPO === "alertas") receberAlertas(d.alertas || []);
+    else if (TIPO === "alertas") { if (d.sons_alerta) { SONS_ALERTA = d.sons_alerta; ALERTA_VOL = (d.alerta_volume ?? 80) / 100; } receberAlertas(d.alertas || []); }
     else if (TIPO === "videos") {
       if (TESTE_FIXO || emTeste) videoTeste(d);
       else { receberVideos(d.alertas || []); preCarregarVideos(d.videos_pre); }
