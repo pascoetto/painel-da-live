@@ -803,6 +803,19 @@ function tocarSomAlerta(tipo) {
     .then(b => { const url = URL.createObjectURL(b); _cacheSomAlerta[chave] = url; tocar(url); })
     .catch(() => tocar(API + "/api/som/al_" + k + "?v=" + v));   // se o fetch falhar, toca direto
 }
+// Destrava o som no 1º clique/toque/tecla da página: o Chrome bloqueia áudio automático numa aba até o usuário interagir.
+// No OBS / TikTok LIVE Studio e no Edge o som já vem liberado, então lá isso nem é necessário.
+(function () {
+  const evs = ["pointerdown", "keydown", "touchstart", "click"];
+  function destravar() {
+    evs.forEach(ev => document.removeEventListener(ev, destravar, true));
+    try {
+      const a = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=");
+      a.volume = 0; const p = a.play(); if (p) p.then(() => a.pause()).catch(() => {});
+    } catch (e) {}
+  }
+  evs.forEach(ev => document.addEventListener(ev, destravar, true));
+})();
 function textoAlerta(a) {
   const M = {seguir: ["💖", "começou a seguir!"], compartilhar: ["🔁", "compartilhou a live!"], heart: ["💗", "enviou Heart Me!"]};
   if (M[a.tipo]) return {grupo: a.tipo, emo: M[a.tipo][0], quem: a.nome, oque: M[a.tipo][1]};
