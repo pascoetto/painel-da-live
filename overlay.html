@@ -784,14 +784,24 @@ function somAlertaKey(tipo) {
   if (tipo === "meta" || tipo === "meta_tiktok") return "meta";
   return null;
 }
+const _cacheSomAlerta = {};   // guarda o áudio já baixado (blob) por tipo+versão
 function tocarSomAlerta(tipo) {
   const k = somAlertaKey(tipo), v = k && SONS_ALERTA[k];
   if (!v) return;   // sem som configurado para esse tipo
-  try {
-    const au = new Audio(API + "/api/som/al_" + k + "?v=" + v);
-    au.volume = Math.max(0, Math.min(1, ALERTA_VOL));
-    au.play().catch(() => {});   // navegador bloqueou o som: ignora (no OBS o som toca)
-  } catch (e) {}
+  const chave = k + ":" + v;
+  const tocar = (url) => {
+    try {
+      const au = new Audio(url);
+      au.volume = Math.max(0, Math.min(1, ALERTA_VOL));
+      au.play().catch(() => {});   // navegador bloqueou o som automático: ignora (no OBS toca)
+    } catch (e) {}
+  };
+  if (_cacheSomAlerta[chave]) { tocar(_cacheSomAlerta[chave]); return; }
+  // busca pelo MESMO caminho dos dados (fetch) e toca como blob — evita bloqueio de conteúdo misto (página https -> app http)
+  fetch(API + "/api/som/al_" + k + "?v=" + v, { cache: "force-cache" })
+    .then(r => r.ok ? r.blob() : Promise.reject())
+    .then(b => { const url = URL.createObjectURL(b); _cacheSomAlerta[chave] = url; tocar(url); })
+    .catch(() => tocar(API + "/api/som/al_" + k + "?v=" + v));   // se o fetch falhar, toca direto
 }
 function textoAlerta(a) {
   const M = {seguir: ["💖", "começou a seguir!"], compartilhar: ["🔁", "compartilhou a live!"], heart: ["💗", "enviou Heart Me!"]};
