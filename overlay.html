@@ -1070,20 +1070,30 @@ async function desenharCamera(d) {
   el.style.objectFit = c.ajuste === "ajustar" ? "contain" : "cover";
   el.classList.toggle("quadro", c.tamanho === "quadrado");
   ["centro", "cima-esq", "cima-dir", "baixo-esq", "baixo-dir"].forEach(p => el.classList.toggle("pos-" + p, c.tamanho === "quadrado" && (c.pos || "centro") === p));
-  el.loop = !!c.loop;
+  // loop na mão: o loop nativo congela no fim de vídeos mais longos dentro do OBS/LIVE Studio
+  el.loop = false;
+  el.onended = c.loop ? () => { try { el.currentTime = 0; } catch (e) {} el.play().catch(() => {}); } : null;
   const querSom = !!c.som && !MUDO;
   const chave = c.url + "|" + c.versao;
   if (chave !== camChave) {   // vídeo novo (ou troca durante a live): carrega e toca
     camChave = chave;
     try {
       const src = /^\/video\//.test(c.url) ? await arquivoVideo(c.url) : (/^https?:/.test(c.url) ? c.url : API + c.url);
-      el.src = src; el.loop = !!c.loop; el.muted = !querSom;
+      el.src = src; el.muted = !querSom; el._ult = -1; el._travou = 0;
       await el.play().catch(async () => { el.muted = true; await el.play().catch(() => {}); });   // navegador não deixou com som: toca mudo
     } catch (e) { camChave = ""; }
-  } else if (el.muted === querSom) {   // mesmo vídeo, só mudou o som
-    el.muted = !querSom;
-    el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
+    return;
   }
+  if (el.muted === querSom) { el.muted = !querSom; }   // mesmo vídeo, só mudou o som
+  // destravador (roda a cada atualização ~1,5s): se parou ou congelou, retoma
+  const noFim = el.ended || (el.duration && el.currentTime >= el.duration - 0.1);
+  if (noFim) {
+    if (c.loop) { try { el.currentTime = 0; } catch (e) {} el.play().catch(() => {}); }   // sem loop: fica no último quadro
+  } else if (el.paused) {
+    el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
+  } else if (el.currentTime === el._ult) {   // deveria tocar mas o tempo não andou: congelou -> recarrega
+    if ((el._travou = (el._travou || 0) + 1) >= 2) { el._travou = 0; try { el.load(); el.currentTime = 0; } catch (e) {} el.play().catch(() => {}); }
+  } else { el._travou = 0; el._ult = el.currentTime; }
 }
 function cameraTeste() {
   document.body.classList.add("camera");
