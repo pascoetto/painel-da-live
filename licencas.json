@@ -1,6 +1,6 @@
 {
  "versao": 1,
- "emitida": "2026-12-08T13:32:32Z",
+ "emitida": "2026-12-13T14:49:05Z",
  "contato": "(19) 99630-7447",
  "licencas": {
   "b1f4978440f42395856c92c3ed5492e9": {
@@ -27,7 +27,12 @@
    "u": "8f75c6b5ea35f7f593709e6b2f86f95f",
    "vence": "2027-01-07",
    "tipo": "pago"
+  },
+  "16a983c5d94683674335580e9bda5568": {
+   "u": "dac960b915b7b359a73ca6da90bfda60",
+   "vence": "2026-12-16",
+   "tipo": "teste"
   }
  },
- "assinatura": "3851e3b48da459f12fe358d1e8b4745db39f106d306d5bc5039b9617476cd9299d0be47d9c9a5a9e826cd8b5f86eae74a6805a61c45a6a3911148b35b3662201"
+ "assinatura": "a2ca5fbbda4d7f172b7a50f7c2a3207159e20bbb68296cec14ee389e16ba1751f2626f1bb13a27d236023c8f7237d2c8b1fe568fadf8a7ea51dec2a0428be403"
 }
