@@ -204,11 +204,13 @@
   body.molduras.molnum-bolinha .lin:nth-child(2) .numbola{border-color:#e2e8f3}
   body.molduras.molnum-bolinha .lin:nth-child(3) .numbola{border-color:#d18a53}
   body.molduras.molnum-bolinha .lin:nth-child(-n+3){--bolx:0.98}   /* no pódio a bolinha vai mais para a esquerda, sobre a asa */
-  /* 1º lugar pulsando: no molduras a foto NÃO cresce (sairia do brasão) — pulsa um halo dourado em volta da foto */
+  /* 1º lugar pulsando: no molduras a foto NÃO cresce (sairia do brasão) — pulsa um ARCO dourado por cima, em volta da foto */
   body.molduras.anim-pulsar .lin.rei .av{animation:none!important;transform:translate(-50%,-50%)!important}
-  body.molduras.anim-pulsar .lin.rei .avw::before{content:"";position:absolute;z-index:1;left:50%;top:var(--acy);transform:translate(-50%,-50%);
-    width:var(--mav);height:var(--mav);border-radius:50%;animation:molPulsa 1.5s ease-in-out infinite;animation-delay:var(--fase16,0s)}
-  @keyframes molPulsa{0%,100%{box-shadow:0 0 .12rem .02rem rgba(255,200,61,.35)}50%{box-shadow:0 0 .75rem .22rem rgba(255,200,61,.95)}}
+  body.molduras.anim-pulsar .lin.rei .avw::before{content:"";position:absolute;z-index:3;left:50%;top:var(--acy);transform:translate(-50%,-50%);
+    width:calc(var(--mav) * 1.02);height:calc(var(--mav) * 1.02);border-radius:50%;pointer-events:none;animation:molPulsa 1.4s ease-in-out infinite;animation-delay:var(--fase16,0s)}
+  @keyframes molPulsa{
+    0%,100%{box-shadow:0 0 0 .05rem rgba(255,200,61,.55),0 0 .25rem .02rem rgba(255,200,61,.4);opacity:.9}
+    50%{box-shadow:0 0 0 .16rem rgba(255,200,61,.98),0 0 .85rem .22rem rgba(255,200,61,.95);opacity:1}}
   /* vertical: aproxima os brasões (menos espaço entre eles) */
   body.molduras:not(.moldir-h) .lin{margin-top:.04rem;margin-bottom:.04rem}
   body.molduras:not(.moldir-h):not(.moltxt-baixo) .lin:nth-child(-n+3) .avw{margin:calc(var(--mav) * -0.24) 0}   /* ao lado: encolhe a altura "solta" do pódio */
@@ -577,7 +579,7 @@ if (NUMERO) document.body.classList.add("numfmt", "num-" + NUMERO);
   if (fundo === "claro" && !cor) document.body.classList.add("tinta-auto");
   if (cor) { css.setProperty("--ink", cor); css.setProperty("--muted", `rgba(${rgb(cor)},.75)`); }
   const dest = hex(P.get("destaque"));
-  if (dest) { css.setProperty("--rosa", dest); css.setProperty("--ciano", dest); css.setProperty("--rosa-rgb", rgb(dest)); css.setProperty("--ciano-rgb", rgb(dest)); }
+  if (dest) { css.setProperty("--rosa", dest); css.setProperty("--ciano", dest); css.setProperty("--roxo", dest); css.setProperty("--rosa-rgb", rgb(dest)); css.setProperty("--ciano-rgb", rgb(dest)); }
   css.setProperty("--brilho-cor", dest || "#fe2c55");
   if (fundo === "claro") { css.setProperty("--card", `rgba(255,255,255,${op})`); css.setProperty("--card-neon", `rgba(255,255,255,${op})`); css.setProperty("--linha", "rgba(0,0,0,.12)"); }
   else if (fundo === "transparente") { css.setProperty("--card", "transparent"); css.setProperty("--card-neon", "transparent"); }
