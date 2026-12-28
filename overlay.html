@@ -124,7 +124,9 @@
   .limpo .tit small{margin-left:auto;font-size:.85rem;opacity:.9}
   .limpo .lin{display:grid;grid-template-columns:1.6rem 2rem 1fr auto;align-items:center;gap:.5rem;padding:.22rem 0}
   .limpo .pos{font-weight:900;font-size:1.15rem;text-align:center}
-  .limpo .lin:nth-child(1) .pos{color:#ffd54a} .limpo .lin:nth-child(2) .pos{color:#e6e6ee} .limpo .lin:nth-child(3) .pos{color:#f0a868}
+  .limpo .lin:nth-child(1) .pos{color:#ffd23d;text-shadow:0 1px 3px rgba(0,0,0,.7),0 0 .5rem rgba(255,200,61,.6)}
+  .limpo .lin:nth-child(2) .pos{color:#f4f6fb;text-shadow:0 1px 3px rgba(0,0,0,.7),0 0 .5rem rgba(220,230,245,.5)}
+  .limpo .lin:nth-child(3) .pos{color:#ff9b45;text-shadow:0 1px 3px rgba(0,0,0,.7),0 0 .5rem rgba(255,140,60,.55)}
   .limpo .av{width:2rem;height:2rem;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 0 .3rem rgba(0,0,0,.8);
     background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem}
   .limpo .nome{font-weight:800;font-size:1.18rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -192,7 +194,7 @@
   body.molduras .lin:nth-child(3) .avw{--mframe:var(--mold-bronze)}
   body.molduras .lin:nth-child(1) .avw::after, body.molduras .lin:nth-child(2) .avw::after, body.molduras .lin:nth-child(3) .avw::after{width:100%;height:100%;left:0;top:0;transform:none}
   /* número em bolinha no canto inferior esquerdo do brasão */
-  body.molduras .numbola{display:none}
+  .numbola{display:none}   /* o número na foto só aparece no estilo Molduras com "bolinha"; nos outros visuais fica escondido */
   body.molduras.molnum-bolinha .pos{display:none}
   body.molduras.molnum-bolinha .numbola{display:flex;position:absolute;z-index:3;
     left:calc(50% - var(--mav) * var(--bolx, 0.64)); top:calc(var(--acy) + var(--mav) * 0.14); transform:translate(-50%,-50%);
