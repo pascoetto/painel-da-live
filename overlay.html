@@ -312,7 +312,7 @@
   .enche{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ciano),var(--rosa));transition:width .8s}
   .meta.seguidores .enche{background:linear-gradient(90deg,#7afcf8,var(--ciano))}
   .meta.diamantes .enche{background:linear-gradient(90deg,var(--ciano),var(--roxo))}
-  .meta.tiktok .enche{background:linear-gradient(90deg,#ffe27a,#f5a300)}
+  .meta.tiktok .enche{background:var(--destaque,linear-gradient(90deg,#ffe27a,#f5a300))}
   .meta.ok .enche{background:var(--ok)}
   .painel .meta{background:var(--card);border:2px solid rgba(var(--rosa-rgb),.45);border-radius:1rem;padding:.7rem .9rem .8rem}
   .painel .meta.seguidores{border-color:rgba(var(--ciano-rgb),.5)} .painel .meta.diamantes{border-color:rgba(138,92,246,.6)} .painel .meta.tiktok{border-color:rgba(255,200,61,.6)}
@@ -331,7 +331,7 @@
   .metas.circulos.coluna{flex-direction:column;flex-wrap:nowrap;align-items:center;max-width:10.6rem}
   .meta.circ{width:10rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.15rem;padding:.8rem .5rem .7rem!important;
              --cor-anel:var(--rosa)}
-  .meta.circ.seguidores{--cor-anel:var(--ciano)} .meta.circ.diamantes{--cor-anel:var(--roxo)} .meta.circ.tiktok{--cor-anel:var(--ouro)}
+  .meta.circ.seguidores{--cor-anel:var(--ciano)} .meta.circ.diamantes{--cor-anel:var(--roxo)} .meta.circ.tiktok{--cor-anel:var(--destaque,var(--ouro))}
   .meta.circ.ok{--cor-anel:var(--ok)}
   .neon .meta.circ:not(.ok){--cor-anel:var(--neon)}
   .anel{position:relative;width:6.6rem;height:6.6rem;margin-bottom:.25rem}
@@ -579,7 +579,7 @@ if (NUMERO) document.body.classList.add("numfmt", "num-" + NUMERO);
   if (fundo === "claro" && !cor) document.body.classList.add("tinta-auto");
   if (cor) { css.setProperty("--ink", cor); css.setProperty("--muted", `rgba(${rgb(cor)},.75)`); }
   const dest = hex(P.get("destaque"));
-  if (dest) { css.setProperty("--rosa", dest); css.setProperty("--ciano", dest); css.setProperty("--roxo", dest); css.setProperty("--rosa-rgb", rgb(dest)); css.setProperty("--ciano-rgb", rgb(dest)); }
+  if (dest) { css.setProperty("--rosa", dest); css.setProperty("--ciano", dest); css.setProperty("--roxo", dest); css.setProperty("--destaque", dest); css.setProperty("--rosa-rgb", rgb(dest)); css.setProperty("--ciano-rgb", rgb(dest)); }
   css.setProperty("--brilho-cor", dest || "#fe2c55");
   if (fundo === "claro") { css.setProperty("--card", `rgba(255,255,255,${op})`); css.setProperty("--card-neon", `rgba(255,255,255,${op})`); css.setProperty("--linha", "rgba(0,0,0,.12)"); }
   else if (fundo === "transparente") { css.setProperty("--card", "transparent"); css.setProperty("--card-neon", "transparent"); }
