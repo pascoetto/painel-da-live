@@ -550,7 +550,18 @@
 const P = new URLSearchParams(location.search);
 const TIPO = (P.get("tipo") || location.pathname.split("/")[2] || "curtidas").toLowerCase();
 // Aberta pelo GitHub Pages (https, para o TikTok LIVE Studio): busca os dados no painel aberto neste computador.
-const API = location.protocol === "https:" || P.get("porta") ? `http://127.0.0.1:${Number(P.get("porta")) || 8765}` : "";
+// Modo web (migração): com &relay=https://ws.xliv.com.br&u=@streamer, busca os dados no servidor (relay) em vez do desktop.
+const RELAY = (P.get("relay") || "").replace(/\/+$/, "");
+const UPAR = P.get("u") || "";
+const API = RELAY ? RELAY : (location.protocol === "https:" || P.get("porta") ? `http://127.0.0.1:${Number(P.get("porta")) || 8765}` : "");
+// no modo web, anexa &u=@streamer automaticamente em toda chamada ao relay (sem relay, nada muda)
+if (RELAY && UPAR && typeof window.fetch === "function") {
+  const _fetch = window.fetch.bind(window);
+  window.fetch = (u, o) => {
+    if (typeof u === "string" && u.indexOf(RELAY) === 0) u += (u.indexOf("?") >= 0 ? "&" : "?") + "u=" + encodeURIComponent(UPAR);
+    return _fetch(u, o);
+  };
+}
 let conseguiu = false, falhas = 0;
 const ESTILO_PEDIDO = (P.get("estilo") || "painel").toLowerCase();
 const ESTILO = ESTILO_PEDIDO === "limpo" ? "limpo" : "painel";       // o neon e as molduras usam o "painel" como base
