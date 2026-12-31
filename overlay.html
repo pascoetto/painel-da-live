@@ -153,6 +153,9 @@
   .coroa{position:absolute;left:50%;top:-1.05rem;transform:translateX(-50%) rotate(-10deg);font-size:1.25rem;line-height:1;
     filter:drop-shadow(0 .1rem .15rem rgba(0,0,0,.7));animation:brilha 2.4s ease-in-out infinite;animation-delay:var(--fase24, 0s)}
   @keyframes brilha{50%{transform:translateX(-50%) rotate(-10deg) translateY(-.12rem)}}
+  body.coroa-gira .avw{perspective:460px}
+  body.coroa-gira .coroa{animation:coroaGira 2.6s linear infinite}
+  @keyframes coroaGira{0%{transform:translateX(-50%) rotateY(0)}100%{transform:translateX(-50%) rotateY(360deg)}}
   .lin.rei{padding-top:1rem!important}
   .lin.rei .av{border-color:var(--ouro)!important;box-shadow:0 0 .55rem rgba(255,200,61,.75)}
   .selo-teste{position:fixed;top:.3rem;right:.3rem;z-index:9;background:var(--ouro);color:#2a1d00;font:900 .75rem "TikTok Sans",Arial,sans-serif;
@@ -556,6 +559,7 @@ const TOP = Math.max(1, Math.min(10, Number(P.get("top")) || 10));
 const TITULO = P.get("titulo") !== "0";
 const LAYOUT = P.get("layout") === "lado" ? "lado" : "compacto";
 const COROA = P.get("coroa") !== "0";
+const COROA_GIRA = COROA && P.get("coroagira") === "1";
 document.documentElement.style.setProperty("--escala", Math.max(.4, Math.min(3, Number(P.get("escala")) || 1)));
 document.body.className = ESTILO;
 if (NEON) document.body.classList.add("neon", "neon-" + NEON_COR);
@@ -563,6 +567,7 @@ if (MOLDURAS) document.body.classList.add("molduras");
 if (MOLTXT_BAIXO) document.body.classList.add("moltxt-baixo");
 if (MOLDIR_H) document.body.classList.add("moldir-h");
 if (MOLNUM_BOLA) document.body.classList.add("molnum-bolinha");
+if (COROA_GIRA) document.body.classList.add("coroa-gira");
 // formato do número das posições (Tops), em qualquer visual. Sem &numero: Neon usa medalha; Painel e Limpo, o número simples
 const NUMERO = ["medalha", "losango", "escudo", "placar", "hexagono"].includes(P.get("numero")) ? P.get("numero")
   : P.get("numero") === "simples" ? "" : (NEON ? "medalha" : "");
